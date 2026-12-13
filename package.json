@@ -1,0 +1,9 @@
+{
+  "name": "n8n-lite",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lite n8n: zero-dependency workflow automation that runs in <1MB",
+  "main": "server.js",
+  "scripts": { "start": "node server.js", "test": "node test.js" },
+  "engines": { "node": ">=18" }
+}

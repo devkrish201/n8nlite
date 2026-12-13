@@ -1,0 +1,47 @@
+<!doctype html><meta charset=utf8><title>n8n-lite</title>
+<style>
+body{font-family:system-ui;margin:0;background:#111;color:#eee;display:flex;height:100vh}
+aside{width:260px;background:#1b1b1b;padding:12px;overflow:auto;border-right:1px solid #333}
+aside button{width:100%;margin:4px 0} .sel{background:#444!important}
+main{flex:1;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+textarea{flex:1;background:#000;color:#0f0;font:13px monospace;padding:8px;border:1px solid #444}
+pre{background:#000;padding:8px;overflow:auto;max-height:220px;margin:0}
+button{background:#2a2a2a;color:#eee;border:1px solid #555;padding:6px 12px;cursor:pointer;border-radius:4px}
+input{background:#000;color:#eee;border:1px solid #444;padding:6px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.wf{padding:8px;cursor:pointer;border-bottom:1px solid #333} .wf:hover{background:#262626}
+small{color:#888}
+</style>
+<aside>
+  <h3>n8n-lite</h3>
+  <button id=newBtn>+ New workflow</button>
+  <div id=list></div>
+  <h4>Executions</h4><div id=execs><small>None yet</small></div>
+</aside>
+<main>
+  <div class=row>
+    <input id=name placeholder="Workflow name" size=32>
+    <label><input type=checkbox id=active> Active (webhook/schedule)</label>
+    <button id=saveBtn>Save</button><button id=runBtn>▶ Execute</button><button id=delBtn>Delete</button>
+    <span id=status></span>
+  </div>
+  <div id=nodesSummary><small>Nodes: —</small></div>
+  <textarea id=editor spellcheck=false></textarea>
+  <pre id=output>// output will appear here</pre>
+</main>
+<script>
+const $=id=>document.getElementById(id); let current=null, wfs=[];
+const api=async(m,p,b)=>{const r=await fetch(p,{method:m,headers:{'Content-Type':'application/json'},body:b?JSON.stringify(b):undefined});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||r.status);return j};
+const sample=()=>({nodes:[{id:'1',name:'Manual Trigger',type:'manualTrigger',parameters:{}},{id:'2',name:'Set Greeting',type:'set',parameters:{assignments:[{key:'greeting',value:'Hello {{ $json.name || "world" }}'}]}},{id:'3',name:'Add Timestamp',type:'code',parameters:{code:'return $input.map(i => ({ json: { ...i.json, ts: new Date().toISOString() } }))'}}],connections:{'Manual Trigger':{main:[[{node:'Set Greeting'}]]},'Set Greeting':{main:[[{node:'Add Timestamp'}]]}},active:false});
+function show(wf){current=wf;$('name').value=wf.name;$('active').checked=!!wf.active;$('editor').value=JSON.stringify({nodes:wf.nodes,connections:wf.connections},null,2);summary();renderList()}
+function summary(){try{const j=JSON.parse($('editor').value);$('nodesSummary').innerHTML='<small>Nodes: '+(j.nodes||[]).map(n=>n.name+' ('+n.type+')').join(' → ')+'</small>'}catch(e){$('nodesSummary').innerHTML='<small>Invalid JSON: '+e.message+'</small>'}}
+$('editor').addEventListener('input',summary);
+function renderList(){$('list').innerHTML=wfs.map(w=>`<div class="wf ${current&&w.id===current.id?'sel':''}" data-id="${w.id}">${w.active?'🟢':'⚫'} ${w.name}</div>`).join('');document.querySelectorAll('.wf').forEach(el=>el.onclick=()=>show(wfs.find(w=>w.id===el.dataset.id)))}
+async function refreshExecs(){const ex=await api('GET','/api/executions?limit=10');$('execs').innerHTML=ex.length?ex.map(e=>`<div class=wf>${e.status==='success'?'✅':'❌'} ${e.workflowName}<br><small>${e.startedAt}</small></div>`).join(''):'<small>None yet</small>'}
+async function loadAll(){wfs=await api('GET','/api/workflows');if(wfs.length&&!current)show(wfs[0]);else{renderList()}await refreshExecs()}
+$('newBtn').onclick=async()=>{const s=sample();const wf=await api('POST','/api/workflows',{name:'Untitled workflow',...s});wfs.push(wf);show(wf)};
+$('saveBtn').onclick=async()=>{try{const j=JSON.parse($('editor').value);const wf=await api('PUT','/api/workflows/'+current.id,{name:$('name').value,nodes:j.nodes,connections:j.connections,active:$('active').checked});current=wf;$('status').textContent='Saved ✓';await loadAll()}catch(e){$('status').textContent='Error: '+e.message}};
+$('runBtn').onclick=async()=>{try{$('status').textContent='Running…';await $('saveBtn').onclick();const rec=await api('POST','/api/workflows/'+current.id+'/execute',{});$('output').textContent=JSON.stringify(rec,null,2);$('status').textContent=rec.status;await refreshExecs()}catch(e){$('status').textContent='Error: '+e.message}};
+$('delBtn').onclick=async()=>{if(!confirm('Delete this workflow?'))return;await api('DELETE','/api/workflows/'+current.id);current=null;wfs=await api('GET','/api/workflows');if(wfs[0])show(wfs[0]);else renderList()};
+loadAll().catch(e=>$('status').textContent=e.message);
+</script>

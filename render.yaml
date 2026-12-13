@@ -1,0 +1,15 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+# One-click deploy: render.com -> New -> Blueprint -> select this repo.
+services:
+  - type: web
+    name: n8n-lite
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /healthz
+    envVars:
+      # URL of your OTHER Render service to ping every 5 minutes (keeps it awake).
+      # sync: false = Render asks you for the value in the dashboard, it is not stored in git.
+      - key: KEEP_ALIVE_URL
+        sync: false
