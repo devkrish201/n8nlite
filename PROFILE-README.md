@@ -1,7 +1,7 @@
 <!--
   HOW TO USE: create a PUBLIC repo named exactly "devkrish201" (same as your username),
   paste this whole file in as README.md there. It then shows on your profile.
-  Snake animation (last image) needs the workflow in SNAKE-WORKFLOW.txt in the profile repo.
+  Arcade games need the workflow in ARCADE-WORKFLOW.txt in the profile repo (.github/workflows/main.yml).
 -->
 <p align="center">
   <img src="https://capsule-render.vercel.app/api?type=waving&color=0:0f0c29,50:302b63,100:24243e&height=200&section=header&text=Hi%20👋,%20I'm%20Krishna%20Sahu&fontSize=40&fontColor=ffffff&animation=fadeIn&fontAlignY=32&desc=Full%20Stack%20Developer%20•%20Backend%20%26%20Realtime%20Systems&descSize=17&descAlignY=58&descColor=bf91f3" alt="Header banner"/>
@@ -102,9 +102,48 @@ Full Stack Developer building **scalable, production-grade systems** — from br
 - Learning: **system design, database scaling, cloud-native architectures**
 - Goal: **product-based company** — large-scale, high-performance applications
 
+## 🎮 Arcade — Watch My Contributions Play
+
 <p align="center">
-  <img src="https://raw.githubusercontent.com/devkrish201/devkrish201/output/github-contribution-grid-snake.svg" alt="Contribution snake animation"/>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/devkrish201/devkrish201/output/pacman-contribution-graph-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/devkrish201/devkrish201/output/pacman-contribution-graph.svg">
+    <img alt="Pac-Man eating my contribution graph" src="https://raw.githubusercontent.com/devkrish201/devkrish201/output/pacman-contribution-graph.svg">
+  </picture>
 </p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/devkrish201/devkrish201/output/breakout-contribution-graph-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/devkrish201/devkrish201/output/breakout-contribution-graph.svg">
+    <img alt="Breakout game on my contribution graph" src="https://raw.githubusercontent.com/devkrish201/devkrish201/output/breakout-contribution-graph.svg">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/devkrish201/devkrish201/output/galaga-contribution-graph-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/devkrish201/devkrish201/output/galaga-contribution-graph.svg">
+    <img alt="Galaga game on my contribution graph" src="https://raw.githubusercontent.com/devkrish201/devkrish201/output/galaga-contribution-graph.svg">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/devkrish201/devkrish201/output/bomberman-contribution-graph-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/devkrish201/devkrish201/output/bomberman-contribution-graph.svg">
+    <img alt="Bomberman game on my contribution graph" src="https://raw.githubusercontent.com/devkrish201/devkrish201/output/bomberman-contribution-graph.svg">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/devkrish201/devkrish201/output/snake-contribution-graph-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/devkrish201/devkrish201/output/snake-contribution-graph.svg">
+    <img alt="Snake game on my contribution graph" src="https://raw.githubusercontent.com/devkrish201/devkrish201/output/snake-contribution-graph.svg">
+  </picture>
+</p>
+<p align="center"><i>Games auto-generated daily from my real contributions • <a href="https://abozanona.github.io/pacman-contribution-graph/">▶ Play the live demo</a></i></p>
 
 <p align="center">
   <img src="https://capsule-render.vercel.app/api?type=waving&color=0:0f0c29,50:302b63,100:24243e&height=120&section=footer" alt="Footer banner"/>
