@@ -11,7 +11,7 @@
   <b>Quantech Trends</b> · 4 broker integrations · &lt;10ms order processing · -30% API errors
 </p>
 
-<p align="center"><a href="https://www.linkedin.com/in/krishnasahu-dev"><img src="https://img.shields.io/badge/LinkedIn-0a66c2?style=flat&logo=linkedin&logoColor=white" alt="LinkedIn"/></a><a href="mailto:krishnasahu.res@gmail.com"><img src="https://img.shields.io/badge/Email-d14836?style=flat&logo=gmail&logoColor=white" alt="Email"/></a><a href="https://devkrish201.github.io/"><img src="https://img.shields.io/badge/Portfolio-302b63?style=flat&logo=react&logoColor=white" alt="Portfolio"/></a></p>
+<p align="center" style="white-space:nowrap"><nobr><a href="https://www.linkedin.com/in/krishnasahu-dev"><img height="18" src="https://img.shields.io/badge/LinkedIn-0a66c2?style=flat&logo=linkedin&logoColor=white" alt="LinkedIn"/></a><a href="mailto:krishnasahu.res@gmail.com"><img height="18" src="https://img.shields.io/badge/Email-d14836?style=flat&logo=gmail&logoColor=white" alt="Email"/></a><a href="https://devkrish201.github.io/"><img height="18" src="https://img.shields.io/badge/Portfolio-302b63?style=flat&logo=react&logoColor=white" alt="Portfolio"/></a></nobr></p>
 
 <p align="center">
   <img width="100%" src="https://raw.githubusercontent.com/devkrish201/devkrish201/main/assets/glance.svg" alt="At a glance: 17+ public repos, 5+ years on GitHub, 4 broker APIs, under 10ms order processing"/>
