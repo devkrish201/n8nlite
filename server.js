@@ -24,6 +24,13 @@ function seed() {
 function ensureKeepAlives() {
   const raw = [process.env.KEEP_ALIVE_URLS, process.env.KEEP_ALIVE_URL].filter(Boolean).join(',');
   const urls = [...new Set(raw.split(/[\s,;]+/).map(s => s.trim()).filter(Boolean).map(u => u.includes('://') ? u : 'https://' + u))];
+  // Self-ping: on Render, RENDER_EXTERNAL_URL is set automatically — ping our own /healthz
+  // every 5 min too, so this service never idles to sleep. Skipped if user already listed self.
+  const selfUrl = (process.env.RENDER_EXTERNAL_URL || process.env.SELF_URL || '').trim();
+  if (selfUrl) {
+    const hostOf = u => { try { return new URL(u).hostname; } catch { return u; } };
+    if (!urls.some(u => hostOf(u) === hostOf(selfUrl))) urls.push(selfUrl.replace(/\/$/, '') + '/healthz');
+  }
   const seen = {};
   const desired = urls.map(u => {
     let host; try { host = new URL(u).hostname; } catch { host = u; }

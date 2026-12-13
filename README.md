@@ -118,14 +118,19 @@ Workflows named `Keep-alive: …` are auto-managed — don't create your own wit
 (Use `/healthz` if the other service is also this app; otherwise use its root URL.
 You can also build the same 2-node workflow by hand in the UI.)
 
+**Self-ping (automatic):** the service also pings *itself* every 5 minutes — no config
+needed. On Render it uses the `RENDER_EXTERNAL_URL` env var Render sets automatically
+(locally: set `SELF_URL=http://localhost:5678`). Once awake (deploy, restart, or any visit),
+this prevents its own 15-min idle spin-down, which in turn keeps the other URLs' pings going.
+
 ### Honest limits on the free plan
 
-- **A sleeping service cannot ping.** If *n8n-lite itself* is on the free plan it spins
-  down after 15 min idle and its scheduler stops — so the internal 5-min ping only works
-  while this service is awake (e.g. right after deploy, after you visit it, or if something
-  else pings it). For a truly always-awake free setup, use an external free cron
-  (cron-job.org or UptimeRobot, every 5 min) hitting **both** Render URLs — no code needed.
-  The internal workflow works reliably once this service is on an always-on instance.
+- **A sleeping service cannot ping — but self-ping prevents the sleep.** If *n8n-lite
+  itself* is on the free plan it would spin down after 15 min idle and its scheduler would
+  stop. The automatic self-ping (above) resets that timer every 5 minutes, so once the
+  service is awake (deploy/restart/any visit) it stays awake and keeps pinging the other
+  URLs. Belt-and-braces option: also use an external free cron (cron-job.org or UptimeRobot,
+  every 5 min) hitting this service's URL, in case the instance is ever recycled while asleep.
 - **Filesystem is ephemeral on free Render.** `db.json` (your workflows/executions) is lost
   on restart/redeploy. The keep-alive workflows return via `KEEP_ALIVE_URLS`; other
   workflows must be re-created, unless you upgrade to a paid plan with a persistent disk.
