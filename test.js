@@ -46,6 +46,20 @@ async function main() {
     const list = await j('GET', '/api/workflows'); assert.ok(list.b.length >= 1);
     const execs = await j('GET', '/api/executions?limit=5'); assert.ok(execs.b.length >= 2);
     console.log('HTTP API + webhook: OK');
+
+    // File upload: type whitelist, serve for preview, remove, traversal-safe name
+    const up = await j('POST', '/api/files', { name: 'hello.txt', type: 'text/plain', dataBase64: Buffer.from('hello lite').toString('base64') });
+    assert.equal(up.s, 201); assert.equal(up.b.size, 10);
+    const served = await fetch(base + '/files/hello.txt'); assert.equal(await served.text(), 'hello lite');
+    const fl = await j('GET', '/api/files'); assert.ok(fl.b.some(f => f.name === 'hello.txt' && f.ext === 'txt'));
+    const bad = await j('POST', '/api/files', { name: 'evil.exe', dataBase64: Buffer.from('x').toString('base64') });
+    assert.equal(bad.s, 400);
+    const trav = await j('POST', '/api/files', { name: '../evil.txt', dataBase64: Buffer.from('x').toString('base64') });
+    assert.equal(trav.s, 201); assert.equal(trav.b.name, 'evil.txt'); // basename only, no escape from uploads/
+    assert.equal((await j('DELETE', '/api/files/evil.txt')).s, 200);
+    assert.equal((await j('DELETE', '/api/files/hello.txt')).s, 200);
+    assert.equal((await fetch(base + '/files/hello.txt')).status, 404);
+    console.log('File upload API: OK');
     console.log('ALL TESTS PASSED');
   } finally { srv.close(); }
 }

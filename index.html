@@ -10,7 +10,13 @@ button{background:#2a2a2a;color:#eee;border:1px solid #555;padding:6px 12px;curs
 input{background:#000;color:#eee;border:1px solid #444;padding:6px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .wf{padding:8px;cursor:pointer;border-bottom:1px solid #333} .wf:hover{background:#262626}
-small{color:#888}
+small{color:#888} select{background:#000;color:#eee;border:1px solid #444;padding:6px}
+#dropzone{border:2px dashed #555;padding:16px;text-align:center;cursor:pointer;color:#aaa}
+#dropzone.drag{border-color:#70a5fd;color:#70a5fd;background:#1a1b27}
+.filebox{border:1px solid #333;padding:8px;margin-top:6px;background:#161616}
+.filebox progress{width:100%;height:14px;margin-top:6px}
+.filebox .acts{float:right} .filebox pre{max-height:170px;margin-top:8px}
+.thumb{width:42px;height:42px;object-fit:cover;vertical-align:middle;margin-right:8px;border:1px solid #444}
 </style>
 <aside>
   <h3>n8n-lite</h3>
@@ -28,6 +34,23 @@ small{color:#888}
   <div id=nodesSummary><small>Nodes: —</small></div>
   <textarea id=editor spellcheck=false></textarea>
   <pre id=output>// output will appear here</pre>
+  <h3 style="margin:4px 0">📁 File Upload</h3>
+  <div class=row>
+    <label>📂 Type:
+      <select id=fileKind>
+        <option value=all>All supported files</option>
+        <option value=image>🖼️ Images only</option>
+        <option value=doc>📄 Documents (PDF/TXT/MD)</option>
+        <option value=data>📊 Data (JSON/CSV)</option>
+        <option value=code>🧑‍💻 Code (JS/TS/CSS)</option>
+        <option value=archive>🗜️ Archives (ZIP)</option>
+      </select>
+    </label>
+    <small id=fileTypesHint></small><span id=fileStatus></span>
+  </div>
+  <div id=dropzone>⬆️ Drag &amp; drop files here, or <u>click to browse</u><br><small id=dropHint></small></div>
+  <input type=file id=fileInput multiple hidden>
+  <div id=fileList><small>No files uploaded yet</small></div>
 </main>
 <script>
 const $=id=>document.getElementById(id); let current=null, wfs=[];
@@ -43,5 +66,52 @@ $('newBtn').onclick=async()=>{const s=sample();const wf=await api('POST','/api/w
 $('saveBtn').onclick=async()=>{try{const j=JSON.parse($('editor').value);const wf=await api('PUT','/api/workflows/'+current.id,{name:$('name').value,nodes:j.nodes,connections:j.connections,active:$('active').checked});current=wf;$('status').textContent='Saved ✓';await loadAll()}catch(e){$('status').textContent='Error: '+e.message}};
 $('runBtn').onclick=async()=>{try{$('status').textContent='Running…';await $('saveBtn').onclick();const rec=await api('POST','/api/workflows/'+current.id+'/execute',{});$('output').textContent=JSON.stringify(rec,null,2);$('status').textContent=rec.status;await refreshExecs()}catch(e){$('status').textContent='Error: '+e.message}};
 $('delBtn').onclick=async()=>{if(!confirm('Delete this workflow?'))return;await api('DELETE','/api/workflows/'+current.id);current=null;wfs=await api('GET','/api/workflows');if(wfs[0])show(wfs[0]);else renderList()};
-loadAll().catch(e=>$('status').textContent=e.message);
+// ---- File upload: type picker, icons, live progress, preview + remove ----
+const KINDS={all:'png,jpg,jpeg,gif,webp,pdf,txt,md,json,csv,js,ts,css,zip',image:'png,jpg,jpeg,gif,webp',doc:'pdf,txt,md',data:'json,csv',code:'js,ts,css,txt,md',archive:'zip'};
+const ICONS={png:'🖼️',jpg:'📷',jpeg:'📷',gif:'🎞️',webp:'🖼️',pdf:'📕',txt:'📄',md:'📝',json:'🧾',csv:'📊',js:'🟨',ts:'🟦',css:'🎨',zip:'🗜️'};
+const TEXT_EXTS=['txt','md','json','csv','js','ts','css'];
+const extOf=n=>(n.split('.').pop()||'').toLowerCase();
+const fmtSize=b=>b<1024?b+' B':b<1048576?(b/1024).toFixed(1)+' KB':(b/1048576).toFixed(1)+' MB';
+function kindHint(){$('fileInput').accept=KINDS[$('fileKind').value].split(',').map(e=>'.'+e).join(',');$('fileTypesHint').textContent='Supports: '+KINDS[$('fileKind').value].replaceAll(',',', ')+' · max 10 MB';$('dropHint').textContent='Accepted: '+KINDS[$('fileKind').value].replaceAll(',',', ')}
+$('fileKind').addEventListener('change',kindHint);kindHint();
+function fileRow(meta){ // meta: {name,size,status}
+  const ext=extOf(meta.name), box=document.createElement('div'); box.className='filebox'; box.dataset.name=meta.name;
+  box.innerHTML=`<span style="font-size:20px">${ICONS[ext]||'📦'}</span> <b></b> <small>.${ext} · ${fmtSize(meta.size||0)}</small> <span class=st></span>
+    <span class=acts><button class=pvBtn>👁 Preview</button> <button class=rmBtn>🗑 Remove</button></span>
+    <progress max=100 value=${meta.status==='done'?100:0}></progress><div class=pv></div>`;
+  box.querySelector('b').textContent=meta.name;
+  const bar=box.querySelector('progress'), st=box.querySelector('.st');
+  if(meta.status==='done') st.textContent='✓ Uploaded';
+  box.querySelector('.rmBtn').onclick=async()=>{if(!confirm('Remove '+meta.name+'?'))return;try{await api('DELETE','/api/files/'+encodeURIComponent(meta.name));box.remove();if(!$('fileList').children.length)$('fileList').innerHTML='<small>No files uploaded yet</small>';$('fileStatus').textContent='Removed '+meta.name}catch(e){$('fileStatus').textContent='Error: '+e.message}};
+  box.querySelector('.pvBtn').onclick=async()=>{const pv=box.querySelector('.pv');if(pv.innerHTML){pv.innerHTML='';return}const url='/files/'+encodeURIComponent(meta.name);
+    if(['png','jpg','jpeg','gif','webp'].includes(ext)) pv.innerHTML=`<img src="${url}" style="max-width:100%;max-height:260px;margin-top:8px">`;
+    else if(ext==='pdf') pv.innerHTML=`<embed src="${url}" style="width:100%;height:300px;margin-top:8px">`;
+    else if(TEXT_EXTS.includes(ext)){pv.innerHTML='<pre>Loading…</pre>';try{pv.querySelector('pre').textContent=(await(await fetch(url)).text()).slice(0,3000)}catch(e){pv.querySelector('pre').textContent='Preview failed: '+e.message}}
+    else pv.innerHTML='<div style="margin-top:8px">📦 No inline preview for .'+ext+' — <a href="'+url+'" download>Download</a></div>'};
+  return {box,bar,st};
+}
+function uploadOne(file){
+  return new Promise(async(resolve)=>{
+    const allowed=KINDS[$('fileKind').value].split(',');
+    if(!allowed.includes(extOf(file.name))){$('fileStatus').textContent='❌ "'+file.name+'" is not allowed here — pick a matching type (or All)';return resolve()}
+    if(file.size>10*1048576){$('fileStatus').textContent='❌ '+file.name+' is over 10 MB';return resolve()}
+    if($('fileList').querySelector('small')&&!$('fileList').querySelector('.filebox'))$('fileList').innerHTML='';
+    const {box,bar,st}=fileRow({name:file.name,size:file.size});$('fileList').prepend(box);st.textContent='⏳ Uploading…';
+    const dataUrl=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.onerror=()=>r('');fr.readAsDataURL(file)});
+    const payload=JSON.stringify({name:file.name,type:file.type,dataBase64:String(dataUrl).split(',')[1]||''});
+    const xhr=new XMLHttpRequest();xhr.open('POST','/api/files');xhr.setRequestHeader('Content-Type','application/json');
+    xhr.upload.onprogress=e=>{if(e.lengthComputable){bar.value=Math.round(e.loaded/e.total*100);st.textContent='⏳ '+bar.value+'%'}};
+    xhr.onload=()=>{try{const j=JSON.parse(xhr.responseText);if(xhr.status<300){bar.value=100;st.textContent='✓ Uploaded';$('fileStatus').textContent='✅ '+file.name+' uploaded'}else{st.textContent='❌ '+(j.error||xhr.status)}}catch{st.textContent='❌ Upload failed'}resolve()};
+    xhr.onerror=()=>{st.textContent='❌ Upload failed (network)';resolve()};
+    xhr.send(payload);
+  });
+}
+async function handleFiles(files){for(const f of files)await uploadOne(f)}
+$('dropzone').onclick=()=>$('fileInput').click();
+$('fileInput').addEventListener('change',e=>{handleFiles([...e.target.files]);e.target.value=''});
+['dragover','dragenter'].forEach(ev=>$('dropzone').addEventListener(ev,e=>{e.preventDefault();$('dropzone').classList.add('drag')}));
+['dragleave','drop'].forEach(ev=>$('dropzone').addEventListener(ev,e=>{e.preventDefault();$('dropzone').classList.remove('drag')}));
+$('dropzone').addEventListener('drop',e=>handleFiles([...e.dataTransfer.files]));
+async function loadFiles(){try{const files=await api('GET','/api/files');if(files.length){$('fileList').innerHTML='';files.forEach(f=>$('fileList').appendChild(fileRow({...f,status:'done'}).box))}}catch(e){$('fileStatus').textContent='Files: '+e.message}}
+loadAll().then(loadFiles).catch(e=>$('status').textContent=e.message);
 </script>

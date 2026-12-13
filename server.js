@@ -4,6 +4,13 @@ const DB = path.join(__dirname, 'db.json'), PORT = process.env.PORT || 5678;
 let db = { workflows: [], executions: [] }, loaded = false;
 const lastRun = new Map();
 
+// Uploads: only these extensions are accepted (kept in sync with the UI type selector).
+const UPLOAD_DIR = path.join(__dirname, 'uploads');
+const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', pdf: 'application/pdf', txt: 'text/plain; charset=utf-8', md: 'text/plain; charset=utf-8', json: 'application/json', csv: 'text/csv; charset=utf-8', js: 'text/javascript; charset=utf-8', ts: 'text/plain; charset=utf-8', css: 'text/css; charset=utf-8', zip: 'application/zip' };
+const ALLOWED_EXT = new Set(Object.keys(MIME));
+const MAX_FILE_BYTES = 10 * 1024 * 1024;
+const safeName = n => path.basename(String(n || '')).replace(/[^\w.\- ]+/g, '_');
+
 function save() { fs.writeFileSync(DB + '.tmp', JSON.stringify(db, null, 2)); fs.renameSync(DB + '.tmp', DB); }
 function seed() {
   db.workflows.push({
@@ -156,7 +163,7 @@ async function runAndLog(wf, seedItems, startName) {
 
 function readBody(req) {
   return new Promise((resolveBody, reject) => {
-    let s = ''; req.on('data', c => { s += c; if (s.length > 5e6) req.destroy(); });
+    let s = ''; req.on('data', c => { s += c; if (s.length > 25e6) req.destroy(); }); // 25M chars fits a 10MB file as base64
     req.on('end', () => { try { resolveBody(s ? JSON.parse(s) : {}); } catch { resolveBody({}); } });
     req.on('error', reject);
   });
@@ -182,7 +189,30 @@ function createServer() {
         const rec = await runAndLog(wf, [{ json }], trig.name);
         return send(res, rec.status === 'success' ? 200 : 500, { status: rec.status, executionId: rec.id, error: rec.error || undefined, results: rec.results });
       }
+      if (seg[0] === 'files' && seg[1]) { // serve an uploaded file (for preview/download)
+        const name = safeName(decodeURIComponent(seg[1])), file = path.join(UPLOAD_DIR, name);
+        if (!ALLOWED_EXT.has(path.extname(name).slice(1).toLowerCase()) || !fs.existsSync(file)) return send(res, 404, { error: 'File not found' });
+        res.writeHead(200, { 'Content-Type': MIME[path.extname(name).slice(1).toLowerCase()], 'Access-Control-Allow-Origin': '*' });
+        return fs.createReadStream(file).pipe(res);
+      }
       if (seg[0] !== 'api') return send(res, 404, { error: 'Not found' });
+      if (seg[1] === 'files') {
+        fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+        if (req.method === 'GET') return send(res, 200, fs.readdirSync(UPLOAD_DIR).filter(f => ALLOWED_EXT.has(path.extname(f).slice(1).toLowerCase())).map(f => { const st = fs.statSync(path.join(UPLOAD_DIR, f)); return { name: f, ext: path.extname(f).slice(1).toLowerCase(), size: st.size, updatedAt: st.mtime.toISOString() }; }).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)));
+        if (req.method === 'POST') {
+          const name = safeName(body.name), ext = path.extname(name).slice(1).toLowerCase();
+          if (!name || !ALLOWED_EXT.has(ext)) return send(res, 400, { error: `Unsupported file type ".${ext}". Allowed: ${[...ALLOWED_EXT].join(', ')}` });
+          const buf = Buffer.from(String(body.dataBase64 || ''), 'base64');
+          if (!buf.length || buf.length > MAX_FILE_BYTES) return send(res, 400, { error: `File must be 1 byte to ${MAX_FILE_BYTES / 1048576}MB` });
+          fs.writeFileSync(path.join(UPLOAD_DIR, name), buf);
+          return send(res, 201, { name, ext, size: buf.length });
+        }
+        if (req.method === 'DELETE' && seg[2]) {
+          const file = path.join(UPLOAD_DIR, safeName(decodeURIComponent(seg[2])));
+          if (!fs.existsSync(file)) return send(res, 404, { error: 'File not found' });
+          fs.unlinkSync(file); return send(res, 200, { ok: true });
+        }
+      }
       if (seg[1] === 'executions') {
         let list = db.executions;
         if (url.searchParams.get('workflowId')) list = list.filter(e => e.workflowId === url.searchParams.get('workflowId'));
