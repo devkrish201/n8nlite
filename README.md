@@ -83,7 +83,7 @@ git push -u origin main
 Then either way:
 
 **Option A — Blueprint (recommended):** render.com → **New → Blueprint** → select the repo.
-It reads `render.yaml` in this folder and asks for `KEEP_ALIVE_URL` (see below).
+It reads `render.yaml` in this folder and asks for `KEEP_ALIVE_URLS` (see below).
 
 **Option B — manual Web Service:** render.com → **New → Web Service** → connect the repo, with:
 
@@ -98,19 +98,23 @@ It reads `render.yaml` in this folder and asks for `KEEP_ALIVE_URL` (see below).
 Render sets `PORT` automatically; the server already listens on `process.env.PORT`.
 Health check path: `/healthz`. Your URL will look like `https://n8n-lite.onrender.com`.
 
-### Keep another Render URL awake (ping every 5 minutes)
+### Keep Render URLs awake (ping every 5 minutes, multiple URLs)
 
-Set the env var **Settings → Environment** (or when the Blueprint asks):
+Set the env var **Settings → Environment** (or when the Blueprint asks) to one URL —
+or a **comma-separated list for many URLs, one workflow each**:
 
 ```
-KEEP_ALIVE_URL = https://your-other-service.onrender.com/healthz
+KEEP_ALIVE_URLS = https://app1.onrender.com, https://app2.onrender.com/healthz, https://app3.onrender.com
 ```
 
-On boot the server auto-creates an **active** workflow
-`Keep-alive: ping Render URL every 5 min`: `scheduleTrigger` (`intervalSeconds: 300`)
-→ `httpRequest` GET `KEEP_ALIVE_URL`. First ping fires ~1s after boot, then every 5 min —
-well inside Render's 15-min idle spin-down, so the other service stays awake. Because it is
-re-created from the env var on every boot, it survives Render wiping `db.json`.
+On boot the server auto-creates one **active** workflow per URL
+(`Keep-alive: <hostname>`: `scheduleTrigger` with `intervalSeconds: 300` →
+`httpRequest` GET that URL). First ping fires ~1s after boot, then every 5 min —
+well inside Render's 15-min idle spin-down, so those services stay awake. Because they are
+synced from the env var on every boot, they survive Render wiping `db.json`; removing a URL
+from the env var removes its workflow on next boot. URLs without a scheme get `https://`
+prepended. The old single `KEEP_ALIVE_URL` var still works and is merged in.
+Workflows named `Keep-alive: …` are auto-managed — don't create your own with that prefix.
 (Use `/healthz` if the other service is also this app; otherwise use its root URL.
 You can also build the same 2-node workflow by hand in the UI.)
 
@@ -123,7 +127,7 @@ You can also build the same 2-node workflow by hand in the UI.)
   (cron-job.org or UptimeRobot, every 5 min) hitting **both** Render URLs — no code needed.
   The internal workflow works reliably once this service is on an always-on instance.
 - **Filesystem is ephemeral on free Render.** `db.json` (your workflows/executions) is lost
-  on restart/redeploy. The keep-alive workflow returns via `KEEP_ALIVE_URL`; other
+  on restart/redeploy. The keep-alive workflows return via `KEEP_ALIVE_URLS`; other
   workflows must be re-created, unless you upgrade to a paid plan with a persistent disk.
 
 ## Test

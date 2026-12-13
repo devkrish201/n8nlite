@@ -16,21 +16,36 @@ function seed() {
     connections: { 'Manual Trigger': { main: [[{ node: 'Set Greeting' }]] }, 'Set Greeting': { main: [[{ node: 'Add Timestamp' }]] } },
   });
 }
-// Keep-alive: if KEEP_ALIVE_URL is set (e.g. another Render service), auto-create/update a
-// workflow that GETs it every 5 minutes so Render doesn't spin it down after 15 min idle.
-// Re-created on every boot, so it survives Render's ephemeral filesystem wiping db.json.
-function ensureKeepAlive() {
-  const url = (process.env.KEEP_ALIVE_URL || '').trim(); if (!url) return false;
-  const name = 'Keep-alive: ping Render URL every 5 min';
-  const nodes = [
-    { id: '1', name: 'Every 5 Minutes', type: 'scheduleTrigger', parameters: { intervalSeconds: 300 } },
-    { id: '2', name: 'Ping Other Render URL', type: 'httpRequest', parameters: { method: 'GET', url } },
-  ];
-  const connections = { 'Every 5 Minutes': { main: [[{ node: 'Ping Other Render URL' }]] } };
-  const wf = db.workflows.find(w => w.name === name);
-  if (!wf) { db.workflows.push({ id: crypto.randomUUID(), name, nodes, connections, active: true }); return true; }
-  const changed = JSON.stringify({ n: wf.nodes, c: wf.connections, a: wf.active }) !== JSON.stringify({ n: nodes, c: connections, a: true });
-  if (changed) Object.assign(wf, { nodes, connections, active: true });
+// Keep-alive xN: KEEP_ALIVE_URLS is a comma-separated list of URLs (KEEP_ALIVE_URL still
+// works as a single extra URL). One workflow per URL: scheduleTrigger 300s -> httpRequest GET,
+// so Render doesn't spin those services down after 15 min idle. Names start with "Keep-alive:"
+// and are auto-managed: synced on every boot (removed from env = workflow removed), so they
+// survive Render's ephemeral filesystem wiping db.json.
+function ensureKeepAlives() {
+  const raw = [process.env.KEEP_ALIVE_URLS, process.env.KEEP_ALIVE_URL].filter(Boolean).join(',');
+  const urls = [...new Set(raw.split(/[\s,;]+/).map(s => s.trim()).filter(Boolean).map(u => u.includes('://') ? u : 'https://' + u))];
+  const seen = {};
+  const desired = urls.map(u => {
+    let host; try { host = new URL(u).hostname; } catch { host = u; }
+    const name = `Keep-alive: ${host}${seen[host] ? ' (' + (++seen[host]) + ')' : (seen[host] = 1, '')}`;
+    return { url: u, name };
+  });
+  let changed = false;
+  const keep = new Set(desired.map(d => d.name));
+  db.workflows = db.workflows.filter(w => {
+    if (w.name.startsWith('Keep-alive:') && !keep.has(w.name)) { changed = true; return false; }
+    return true;
+  });
+  for (const { url, name } of desired) {
+    const nodes = [
+      { id: '1', name: 'Every 5 Minutes', type: 'scheduleTrigger', parameters: { intervalSeconds: 300 } },
+      { id: '2', name: 'Ping URL', type: 'httpRequest', parameters: { method: 'GET', url } },
+    ];
+    const connections = { 'Every 5 Minutes': { main: [[{ node: 'Ping URL' }]] } };
+    const wf = db.workflows.find(w => w.name === name);
+    if (!wf) { db.workflows.push({ id: crypto.randomUUID(), name, nodes, connections, active: true }); changed = true; continue; }
+    if (JSON.stringify({ n: wf.nodes, c: wf.connections, a: wf.active }) !== JSON.stringify({ n: nodes, c: connections, a: true })) { Object.assign(wf, { nodes, connections, active: true }); changed = true; }
+  }
   return changed;
 }
 function load() {
@@ -39,7 +54,7 @@ function load() {
   db.workflows ||= []; db.executions ||= [];
   let changed = false;
   if (!db.workflows.length) { seed(); changed = true; }
-  if (ensureKeepAlive()) changed = true;
+  if (ensureKeepAlives()) changed = true;
   if (changed) save();
 }
 

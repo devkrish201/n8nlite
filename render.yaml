@@ -9,7 +9,9 @@ services:
     startCommand: node server.js
     healthCheckPath: /healthz
     envVars:
-      # URL of your OTHER Render service to ping every 5 minutes (keeps it awake).
+      # Comma-separated URLs of your OTHER Render services to ping every 5 minutes
+      # (one keep-alive workflow per URL, keeps them awake), e.g.
+      # https://app1.onrender.com,https://app2.onrender.com/healthz
       # sync: false = Render asks you for the value in the dashboard, it is not stored in git.
-      - key: KEEP_ALIVE_URL
+      - key: KEEP_ALIVE_URLS
         sync: false
