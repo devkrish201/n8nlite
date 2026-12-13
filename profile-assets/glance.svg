@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="185" viewBox="0 0 1200 185">
+  <defs>
+    <clipPath id="ground"><rect width="1200" height="185" rx="20"/></clipPath>
+  </defs>
+  <g clip-path="url(#ground)">
+    <rect width="1200" height="185" fill="#1a1b27"/>
+    <rect x="1" y="1" width="1198" height="183" rx="20" fill="none" stroke="#302b63" stroke-width="2"/>
+    <text x="600" y="36" text-anchor="middle" font-family="'Courier New',monospace" font-size="14" fill="#70a5fd" letter-spacing="5">AT A GLANCE</text>
+    <line x1="300" y1="58" x2="300" y2="150" stroke="#302b63" stroke-width="2"/>
+    <line x1="600" y1="58" x2="600" y2="150" stroke="#302b63" stroke-width="2"/>
+    <line x1="900" y1="58" x2="900" y2="150" stroke="#302b63" stroke-width="2"/>
+    <text x="150" y="108" text-anchor="middle" font-family="'Segoe UI',Arial,sans-serif" font-size="44" font-weight="700" fill="#70a5fd">17+</text>
+    <text x="150" y="140" text-anchor="middle" font-family="'Courier New',monospace" font-size="13" fill="#c0caf5" letter-spacing="2">PUBLIC REPOS</text>
+    <text x="450" y="108" text-anchor="middle" font-family="'Segoe UI',Arial,sans-serif" font-size="44" font-weight="700" fill="#bf91f3">5+</text>
+    <text x="450" y="140" text-anchor="middle" font-family="'Courier New',monospace" font-size="13" fill="#c0caf5" letter-spacing="2">YEARS ON GITHUB</text>
+    <text x="750" y="108" text-anchor="middle" font-family="'Segoe UI',Arial,sans-serif" font-size="44" font-weight="700" fill="#38bdae">4</text>
+    <text x="750" y="140" text-anchor="middle" font-family="'Courier New',monospace" font-size="13" fill="#c0caf5" letter-spacing="2">BROKER APIS</text>
+    <text x="1050" y="108" text-anchor="middle" font-family="'Segoe UI',Arial,sans-serif" font-size="40" font-weight="700" fill="#70a5fd">&lt;10ms</text>
+    <text x="1050" y="140" text-anchor="middle" font-family="'Courier New',monospace" font-size="13" fill="#c0caf5" letter-spacing="2">ORDER PROCESSING</text>
+  </g>
+</svg>
