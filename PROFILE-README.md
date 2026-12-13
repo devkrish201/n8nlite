@@ -11,7 +11,7 @@
   <b>Quantech Trends</b> · 4 broker integrations · &lt;10ms order processing · -30% API errors
 </p>
 
-<p align="center"><b><a href="https://www.linkedin.com/in/krishnasahu-dev">LinkedIn</a></b> &nbsp;·&nbsp; <b><a href="mailto:krishnasahu.res@gmail.com">Email</a></b> &nbsp;·&nbsp; <b><a href="https://devkrish201.github.io/">Portfolio</a></b></p>
+<p align="center"><b><a href="https://www.linkedin.com/in/krishnasahu-dev"><img height="16" style="vertical-align:-3px" src="https://skillicons.dev/icons?i=linkedin" alt="LinkedIn icon"/> LinkedIn</a></b> &nbsp;·&nbsp; <b><a href="mailto:krishnasahu.res@gmail.com"><img height="16" style="vertical-align:-3px" src="https://skillicons.dev/icons?i=gmail" alt="Email icon"/> Email</a></b> &nbsp;·&nbsp; <b><a href="https://devkrish201.github.io/"><img height="16" style="vertical-align:-3px" src="https://skillicons.dev/icons?i=react" alt="Portfolio icon"/> Portfolio</a></b></p>
 
 <p align="center">
   <img width="100%" src="https://raw.githubusercontent.com/devkrish201/devkrish201/main/assets/glance.svg" alt="At a glance: 17+ public repos, 5+ years on GitHub, 4 broker APIs, under 10ms order processing"/>
